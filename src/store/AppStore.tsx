@@ -45,6 +45,22 @@ interface AgendamentoResponse {
   linkWhatsAppCliente: string | null
 }
 
+interface ConfiguracaoResponse {
+  nome: string
+  diasMaximosAntecedencia: number
+  antecedenciaMinimaMinutos: number
+  intervaloMinutos: number
+}
+
+/** Regras de agendamento vindas da API (o site se ajusta sozinho quando mudam no Railway). */
+export interface BookingRules {
+  maxDaysAhead: number
+  minNoticeMinutes: number
+  slotMinutes: number
+}
+
+const DEFAULT_RULES: BookingRules = { maxDaysAhead: 7, minNoticeMinutes: 30, slotMinutes: 60 }
+
 interface LoginResponse {
   token: string
   expiraEm: string
@@ -191,6 +207,7 @@ interface AppStore {
   barbers: Barber[]
   loading: boolean
   loadError: string | null
+  bookingRules: BookingRules
   reload: () => Promise<void>
 
   /** Quem está logado (null = ninguém). */
@@ -240,6 +257,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [barbers, setBarbers] = useState<Barber[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [bookingRules, setBookingRules] = useState<BookingRules>(DEFAULT_RULES)
   const [user, setUser] = useState<SessionUser | null>(() => tokenStore.getUser<SessionUser>())
   const isAdmin = user?.role === 'ADMIN' && !user.mustChangePassword
   const isBarber = user?.role === 'BARBEIRO' && !user.mustChangePassword
@@ -275,6 +293,16 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       ])
       setServices(svc.map(toService))
       setBarbers(brb.map(toBarber))
+      // Regras de agendamento: se falhar, fica com o padrão (7 dias, 30 min, 1h)
+      api<ConfiguracaoResponse>('GET', '/api/public/configuracao')
+        .then((c) =>
+          setBookingRules({
+            maxDaysAhead: c.diasMaximosAntecedencia,
+            minNoticeMinutes: c.antecedenciaMinimaMinutos,
+            slotMinutes: c.intervaloMinutos,
+          }),
+        )
+        .catch(() => {})
     } catch (err) {
       setLoadError((err as Error).message)
     } finally {
@@ -486,6 +514,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       barbers,
       loading,
       loadError,
+      bookingRules,
       reload,
       user,
       isAdmin,
@@ -514,7 +543,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       removeWorkingHours,
     }),
     [
-      services, barbers, loading, loadError, reload, user, isAdmin, isBarber, login, logout, changePassword, getAvailableSlots, createAppointment,
+      services, barbers, loading, loadError, bookingRules, reload, user, isAdmin, isBarber, login, logout, changePassword, getAvailableSlots, createAppointment,
       listAppointments, confirmAppointment, cancelAppointment, getLatestAppointmentId, listNewAppointments, saveService, saveBarber, toggleService, toggleBarber,
       listUsers, createUser, updateUser, setUserActive, resetUserPassword, listWorkingHours, saveWorkingHours, removeWorkingHours,
     ],

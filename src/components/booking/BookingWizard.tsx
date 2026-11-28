@@ -35,7 +35,7 @@ const slide = {
 }
 
 export function BookingWizard({ open, onClose, initialServiceId }: Props) {
-  const { services, barbers, getAvailableSlots, createAppointment } = useAppStore()
+  const { services, barbers, getAvailableSlots, createAppointment, bookingRules } = useAppStore()
   const toast = useToast()
 
   const [step, setStep] = useState(0)
@@ -247,6 +247,7 @@ export function BookingWizard({ open, onClose, initialServiceId }: Props) {
               date={date}
               time={time}
               slots={slots}
+              daysAhead={bookingRules.maxDaysAhead}
               loading={slotsLoading}
               emptyMessage={slotsMessage}
               onDate={(d) => {

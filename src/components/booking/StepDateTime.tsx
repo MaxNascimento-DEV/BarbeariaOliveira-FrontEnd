@@ -14,15 +14,14 @@ interface Props {
   loading?: boolean
   /** Motivo vindo da API quando não há horários (ex.: "O barbeiro não atende neste dia.") */
   emptyMessage?: string | null
+  /** Quantos dias mostrar, contando hoje (regra da API: barbearia.dias-maximos-antecedencia) */
+  daysAhead?: number
 }
 
-// O backend aceita até 30 dias de antecedência (barbearia.dias-maximos-antecedencia)
-const DAYS_AHEAD = 30
-
-function buildDays() {
+function buildDays(daysAhead: number) {
   const out: { iso: string; weekday: string; day: string; month: string }[] = []
   const base = new Date()
-  for (let i = 0; i < DAYS_AHEAD; i++) {
+  for (let i = 0; i < daysAhead; i++) {
     const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i)
     out.push({
       iso: toISODate(d),
@@ -40,8 +39,8 @@ const PERIODS = [
   { key: 'noite', label: 'Noite', icon: Moon, test: (h: number) => h >= 18 },
 ]
 
-export function StepDateTime({ date, time, onDate, onTime, slots, loading, emptyMessage }: Props) {
-  const days = useMemo(buildDays, [])
+export function StepDateTime({ date, time, onDate, onTime, slots, loading, emptyMessage, daysAhead = 7 }: Props) {
+  const days = useMemo(() => buildDays(daysAhead), [daysAhead])
   const scroller = useRef<HTMLDivElement>(null)
   const scroll = (dir: 1 | -1) => scroller.current?.scrollBy({ left: dir * 240, behavior: 'smooth' })
   const anyAvailable = slots.some((s) => s.available)
