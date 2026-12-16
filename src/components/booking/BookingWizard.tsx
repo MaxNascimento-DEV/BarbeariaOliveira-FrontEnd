@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, CalendarCheck } from 'lucide-react'
 import { Button, Modal, useToast } from '../ui'
 import { ApiError, useAppStore, type Slot } from '../../store/AppStore'
 import { isValidPhone } from '../../lib/masks'
+import { API_URL } from '../../lib/api'
 import { Stepper } from './Stepper'
 import { StepService } from './StepService'
 import { StepBarber } from './StepBarber'
@@ -58,6 +59,8 @@ export function BookingWizard({ open, onClose, initialServiceId }: Props) {
   const [slotsMessage, setSlotsMessage] = useState<string | null>(null)
   const [slotsVersion, setSlotsVersion] = useState(0)
   const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null)
+  const [calendarUrl, setCalendarUrl] = useState<string | null>(null)
+  const [reminderPath, setReminderPath] = useState<string | null>(null)
 
   // Busca os horários livres na API sempre que barbeiro, serviço ou data mudam
   useEffect(() => {
@@ -99,6 +102,8 @@ export function BookingWizard({ open, onClose, initialServiceId }: Props) {
     setErrors({})
     setSubmitting(false)
     setWhatsappUrl(null)
+    setCalendarUrl(null)
+    setReminderPath(null)
   }, [open, initialServiceId])
 
   const go = (to: number) => {
@@ -127,6 +132,8 @@ export function BookingWizard({ open, onClose, initialServiceId }: Props) {
         time: time!,
       })
       setWhatsappUrl(created.whatsappToBarbershop)
+      setCalendarUrl(created.calendarPath ? `${API_URL}${created.calendarPath}` : null)
+      setReminderPath(created.reminderPath)
       toast.success('Horário reservado', 'Agora envie o agendamento para a barbearia pelo WhatsApp.')
       setDir(1)
       setStep(4)
@@ -274,7 +281,7 @@ export function BookingWizard({ open, onClose, initialServiceId }: Props) {
               onSubmit={handleSubmit}
             />
           )}
-          {step === 4 && <StepSuccess clientName={name} summary={summary} whatsappUrl={whatsappUrl} />}
+          {step === 4 && <StepSuccess clientName={name} summary={summary} whatsappUrl={whatsappUrl} calendarUrl={calendarUrl} reminderPath={reminderPath} />}
         </motion.div>
       </AnimatePresence>
     </Modal>

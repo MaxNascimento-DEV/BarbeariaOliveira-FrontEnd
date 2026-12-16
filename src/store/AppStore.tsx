@@ -43,6 +43,8 @@ interface AgendamentoResponse {
   status: StatusApi
   linkWhatsAppBarbearia: string | null
   linkWhatsAppCliente: string | null
+  calendarioPath?: string | null
+  lembretePath?: string | null
 }
 
 interface ConfiguracaoResponse {
@@ -141,6 +143,8 @@ const toAppointment = (a: AgendamentoResponse): Appointment => ({
   status: STATUS_FROM_API[a.status] ?? 'agendado',
   whatsappToBarbershop: a.linkWhatsAppBarbearia,
   whatsappToClient: a.linkWhatsAppCliente,
+  calendarPath: a.calendarioPath ?? null,
+  reminderPath: a.lembretePath ?? null,
 })
 
 const toWorkingHours = (h: HorarioTrabalhoResponse): WorkingHours => ({
