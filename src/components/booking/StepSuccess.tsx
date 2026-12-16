@@ -66,6 +66,7 @@ function AddToCalendar({ summary, calendarUrl }: { summary: Props['summary']; ca
 
   const event: CalendarEvent = {
     title: `${service.name} · Barbearia Oliveira`,
+    service: service.name,
     date,
     time,
     durationMinutes: service.duration,
@@ -80,7 +81,7 @@ function AddToCalendar({ summary, calendarUrl }: { summary: Props['summary']; ca
   const android = isAndroid()
 
   // Um botão só, que escolhe o caminho pelo celular:
-  // iPhone  → .ics da API: abre o Calendário do iPhone (lembretes 1 dia e 2h antes)
+  // iPhone  → .ics da API: abre o Calendário do iPhone (lembretes 2h e 30 min antes)
   // Android e computador → Google Agenda. No Android, site nenhum consegue abrir o app de
   //   agenda do fabricante (Xiaomi, por exemplo); o evento vai para a conta Google e aparece
   //   na agenda do celular quando ela está sincronizada com o Google.
@@ -104,7 +105,7 @@ function AddToCalendar({ summary, calendarUrl }: { summary: Props['summary']; ca
       <p className="text-xs text-ink/50">
         {apple ? (
           <>
-            Com lembrete 1 dia antes e 2 horas antes.{' '}
+            Com lembrete 2 horas antes e 30 minutos antes.{' '}
             <a href={google} target="_blank" rel="noreferrer" className="font-semibold text-brand-dark underline-offset-2 hover:underline">
               Não abriu? Usar Google Agenda
             </a>
@@ -126,7 +127,7 @@ function AddToCalendar({ summary, calendarUrl }: { summary: Props['summary']; ca
 }
 
 /**
- * "Ativar lembretes": notificação do próprio site 1 dia antes e 2 horas antes.
+ * "Ativar lembretes": notificação do próprio site 2 horas antes e 30 minutos antes.
  * Aparece onde o navegador suporta (Chrome do Android, computador) e a API está com push ligado.
  */
 function EnableReminders({ reminderPath }: { reminderPath?: string | null }) {
@@ -173,7 +174,7 @@ function EnableReminders({ reminderPath }: { reminderPath?: string | null }) {
         <BellRing className="mt-0.5 h-5 w-5 shrink-0 text-brand-dark" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-night">Quer um lembrete no celular?</p>
-          <p className="mt-0.5 text-xs text-ink/60">Avisamos 1 dia antes e 2 horas antes. Sem baixar nada.</p>
+          <p className="mt-0.5 text-xs text-ink/60">Avisamos 2 horas antes e 30 minutos antes. Sem baixar nada.</p>
           {state === 'enabled' ? (
             <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-dark">
               <Check className="h-4 w-4" /> Lembretes ativados

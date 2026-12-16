@@ -1,6 +1,6 @@
 /**
  * "Adicionar à minha agenda": cria o compromisso no calendário do celular do cliente,
- * com alertas 1 dia antes e 2 horas antes. Quem dispara o lembrete é o próprio celular.
+ * com alertas 2 horas antes e 30 minutos antes. Quem dispara o lembrete é o próprio celular.
  *
  * - iPhone/Mac: arquivo .ics (abre direto no app Calendário, com os dois alertas).
  * - Android/outros: link do Google Agenda (usa os alertas padrão da agenda do cliente)
@@ -9,6 +9,8 @@
 
 export interface CalendarEvent {
   title: string
+  /** Nome do serviço, usado no texto do lembrete ("O seu Corte é daqui a...") */
+  service?: string
   /** Data do agendamento, YYYY-MM-DD (horário da barbearia) */
   date: string
   /** Hora de início, HH:mm (horário da barbearia) */
@@ -53,17 +55,17 @@ export function buildIcs(ev: CalendarEvent): string {
     `SUMMARY:${icsText(ev.title)}`,
     `DESCRIPTION:${icsText(ev.description)}`,
     `LOCATION:${icsText(ev.location)}`,
-    // Lembrete 1 dia antes
-    'BEGIN:VALARM',
-    'ACTION:DISPLAY',
-    `DESCRIPTION:${icsText(`Amanhã: ${ev.title}`)}`,
-    'TRIGGER:-P1D',
-    'END:VALARM',
     // Lembrete 2 horas antes
     'BEGIN:VALARM',
     'ACTION:DISPLAY',
-    `DESCRIPTION:${icsText(`Daqui a 2 horas: ${ev.title}`)}`,
+    `DESCRIPTION:${icsText(`O seu ${ev.service ?? ev.title} é daqui a 2 horas`)}`,
     'TRIGGER:-PT2H',
+    'END:VALARM',
+    // Lembrete 30 minutos antes
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${icsText(`O seu ${ev.service ?? ev.title} é daqui a 30 minutos`)}`,
+    'TRIGGER:-PT30M',
     'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',
