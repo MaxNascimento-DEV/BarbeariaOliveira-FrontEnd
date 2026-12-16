@@ -1,7 +1,7 @@
-import { StrictMode } from 'react'
+import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MotionConfig } from 'framer-motion'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppStoreProvider } from './store/AppStore'
 import { ToastProvider } from './components/ui'
 import Landing from './pages/Landing'
@@ -13,7 +13,15 @@ import Services from './pages/admin/Services'
 import WorkingHoursPage from './pages/admin/WorkingHours'
 import Users from './pages/admin/Users'
 import ChangePassword from './pages/admin/ChangePassword'
+import { applyHomeScreenIcon } from './lib/homeScreenIcon'
 import './index.css'
+
+/** Troca o ícone da tela inicial entre cliente e admin conforme a rota. */
+function HomeScreenIcon() {
+  const { pathname } = useLocation()
+  useEffect(() => applyHomeScreenIcon(pathname), [pathname])
+  return null
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -22,6 +30,7 @@ createRoot(document.getElementById('root')!).render(
       <AppStoreProvider>
         <ToastProvider>
           <BrowserRouter>
+            <HomeScreenIcon />
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/admin/login" element={<AdminLogin />} />
