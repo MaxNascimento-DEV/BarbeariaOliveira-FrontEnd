@@ -15,7 +15,7 @@ npm run build && npm run preview
 
 Importe o repositório na Vercel (framework **Vite** é detectado sozinho) e crie a variável
 `VITE_API_URL` com o endereço da API no Railway (ex.: `https://barbearia-oliveira-production.up.railway.app`).
-O `vercel.json` faz as rotas `/admin/...` funcionarem ao abrir o link direto ou dar F5.
+O painel (`/admin`) é servido pelo `admin.html`, que tem ícone e nome próprios na tela inicial do celular. O `vercel.json` manda `/admin/...` para o `admin.html` e o resto para o `index.html` (também faz o F5 funcionar). Endereço centralizado em `src/lib/adminPath.ts`.
 Passo a passo completo: `DEPLOY.md` no repositório da API.
 
 ## Rotas

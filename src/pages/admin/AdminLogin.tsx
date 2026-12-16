@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft, Lock, Mail } from 'lucide-react'
 import { Button, Input, LogoMark, useToast } from '../../components/ui'
 import { useAppStore } from '../../store/AppStore'
+import { ADMIN_BASE, adminPath } from '../../lib/adminPath'
 
 export default function AdminLogin() {
   const { user, login } = useAppStore()
@@ -14,7 +15,7 @@ export default function AdminLogin() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  if (user) return <Navigate to={user.mustChangePassword ? '/admin/trocar-senha' : '/admin'} replace />
+  if (user) return <Navigate to={user.mustChangePassword ? adminPath('trocar-senha') : ADMIN_BASE} replace />
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -26,10 +27,10 @@ export default function AdminLogin() {
       const session = await login(email, password)
       if (session.mustChangePassword) {
         toast.info('Defina sua senha', 'No primeiro acesso, troque a senha provisória.')
-        navigate('/admin/trocar-senha', { replace: true })
+        navigate(adminPath('trocar-senha'), { replace: true })
       } else {
         toast.success(`Olá, ${session.name.split(' ')[0]}`, 'Login realizado com sucesso.')
-        navigate('/admin', { replace: true })
+        navigate(ADMIN_BASE, { replace: true })
       }
     } catch (err) {
       setError((err as Error).message)

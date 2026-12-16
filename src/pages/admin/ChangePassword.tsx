@@ -5,6 +5,7 @@ import { Button, Card, CardBody, Input, useToast } from '../../components/ui'
 import { useAppStore } from '../../store/AppStore'
 import { ApiError } from '../../lib/api'
 import { PageHeader } from './AdminLayout'
+import { ADMIN_BASE } from '../../lib/adminPath'
 
 export default function ChangePassword() {
   const { user, changePassword, logout } = useAppStore()
@@ -32,7 +33,7 @@ export default function ChangePassword() {
     try {
       await changePassword(current, next)
       toast.success('Senha alterada', firstAccess ? 'Pronto! Agora você já pode usar o painel.' : undefined)
-      navigate('/admin', { replace: true })
+      navigate(ADMIN_BASE, { replace: true })
     } catch (err) {
       const message = (err as Error).message
       if (err instanceof ApiError && /atual/i.test(message)) setErrors({ current: message })

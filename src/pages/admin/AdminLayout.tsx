@@ -6,24 +6,25 @@ import { Logo } from '../../components/ui'
 import { useAppStore } from '../../store/AppStore'
 import { cn } from '../../lib/cn'
 import { useNewAppointmentAlerts, type AppointmentAlerts } from '../../lib/useNewAppointmentAlerts'
+import { ADMIN_BASE, adminPath } from '../../lib/adminPath'
 
 type NavItem = { to: string; label: string; icon: typeof CalendarDays; end?: boolean }
 
 const ADMIN_NAV: NavItem[] = [
-  { to: '/admin', label: 'Agenda do dia', icon: CalendarDays, end: true },
-  { to: '/admin/barbeiros', label: 'Barbeiros', icon: Users },
-  { to: '/admin/servicos', label: 'Serviços', icon: Scissors },
-  { to: '/admin/horarios', label: 'Horários', icon: Clock },
-  { to: '/admin/usuarios', label: 'Usuários', icon: ShieldCheck },
+  { to: ADMIN_BASE, label: 'Agenda do dia', icon: CalendarDays, end: true },
+  { to: adminPath('barbeiros'), label: 'Barbeiros', icon: Users },
+  { to: adminPath('servicos'), label: 'Serviços', icon: Scissors },
+  { to: adminPath('horarios'), label: 'Horários', icon: Clock },
+  { to: adminPath('usuarios'), label: 'Usuários', icon: ShieldCheck },
 ]
 
 const BARBER_NAV: NavItem[] = [
-  { to: '/admin', label: 'Minha agenda', icon: CalendarDays, end: true },
-  { to: '/admin/horarios', label: 'Meus horários', icon: Clock },
+  { to: ADMIN_BASE, label: 'Minha agenda', icon: CalendarDays, end: true },
+  { to: adminPath('horarios'), label: 'Meus horários', icon: Clock },
 ]
 
 /** Páginas que só o admin pode abrir. */
-const ADMIN_ONLY = ['/admin/barbeiros', '/admin/servicos', '/admin/usuarios']
+const ADMIN_ONLY = [adminPath('barbeiros'), adminPath('servicos'), adminPath('usuarios')]
 
 function SidebarContent({ onNavigate, mobile, alerts }: { onNavigate?: () => void; mobile?: boolean; alerts: AppointmentAlerts }) {
   const { logout, user, isAdmin } = useAppStore()
@@ -95,7 +96,7 @@ function SidebarContent({ onNavigate, mobile, alerts }: { onNavigate?: () => voi
           {alerts.soundOn ? 'Som de aviso ligado' : 'Som de aviso desligado'}
         </button>
         <NavLink
-          to="/admin/trocar-senha"
+          to={adminPath('trocar-senha')}
           onClick={onNavigate}
           className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm text-paper/60 transition hover:bg-surface/50 hover:text-paper"
         >
@@ -129,7 +130,7 @@ export default function AdminLayout() {
   // Zera o contador quando a Agenda do dia está aberta E a aba está visível
   const { clearUnread } = alerts
   useEffect(() => {
-    const onAgenda = location.pathname === '/admin' || location.pathname === '/admin/'
+    const onAgenda = location.pathname === ADMIN_BASE || location.pathname === `${ADMIN_BASE}/`
     const check = () => {
       if (onAgenda && !document.hidden) clearUnread()
     }
@@ -138,11 +139,11 @@ export default function AdminLayout() {
     return () => document.removeEventListener('visibilitychange', check)
   }, [location.pathname, alerts.unread, clearUnread])
 
-  if (!user) return <Navigate to="/admin/login" replace />
+  if (!user) return <Navigate to={adminPath('login')} replace />
   // Senha provisória: só a tela de troca de senha
-  if (user.mustChangePassword && location.pathname !== '/admin/trocar-senha') return <Navigate to="/admin/trocar-senha" replace />
+  if (user.mustChangePassword && location.pathname !== adminPath('trocar-senha')) return <Navigate to={adminPath('trocar-senha')} replace />
   // Barbeiro tentando abrir página de admin
-  if (!isAdmin && ADMIN_ONLY.some((p) => location.pathname.startsWith(p))) return <Navigate to="/admin" replace />
+  if (!isAdmin && ADMIN_ONLY.some((p) => location.pathname.startsWith(p))) return <Navigate to={ADMIN_BASE} replace />
 
   return (
     <div className="min-h-[100svh] bg-paper lg:pl-64">

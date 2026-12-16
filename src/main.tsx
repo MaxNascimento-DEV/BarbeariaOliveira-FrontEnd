@@ -14,6 +14,7 @@ import WorkingHoursPage from './pages/admin/WorkingHours'
 import Users from './pages/admin/Users'
 import ChangePassword from './pages/admin/ChangePassword'
 import { applyHomeScreenIcon } from './lib/homeScreenIcon'
+import { ADMIN_BASE, adminPath } from './lib/adminPath'
 import './index.css'
 
 /** Troca o ícone da tela inicial entre cliente e admin conforme a rota. */
@@ -33,8 +34,8 @@ createRoot(document.getElementById('root')!).render(
             <HomeScreenIcon />
             <Routes>
               <Route path="/" element={<Landing />} />
-              <Route path="/admin/login" element={<AdminLogin />} />
-              <Route path="/admin" element={<AdminLayout />}>
+              <Route path={adminPath('login')} element={<AdminLogin />} />
+              <Route path={ADMIN_BASE} element={<AdminLayout />}>
                 <Route index element={<Dashboard />} />
                 <Route path="barbeiros" element={<Barbers />} />
                 <Route path="servicos" element={<Services />} />

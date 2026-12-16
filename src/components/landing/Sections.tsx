@@ -233,7 +233,7 @@ export function GallerySection() {
 /* ------------------------------------------------------------------ */
 /* Contato + rodapé                                                    */
 /* ------------------------------------------------------------------ */
-export function ContactFooter({ onBook, adminLink }: { onBook: () => void; adminLink: React.ReactNode }) {
+export function ContactFooter({ onBook, adminLink }: { onBook: () => void; adminLink?: React.ReactNode }) {
   const actions = [
     { href: CONTACT.whatsappUrl, label: 'WhatsApp', icon: MessageCircle, external: true },
     { href: mapsUrl, label: 'Como chegar', icon: MapPin, external: true },

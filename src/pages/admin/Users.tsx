@@ -6,6 +6,7 @@ import { useAppStore } from '../../store/AppStore'
 import { cn } from '../../lib/cn'
 import type { AppUser, Role } from '../../types'
 import { PageHeader } from './AdminLayout'
+import { adminPath } from '../../lib/adminPath'
 
 type Draft = { id?: string; name: string; email: string; role: Role; barberId: string | null; tempPassword: string }
 const EMPTY: Draft = { name: '', email: '', role: 'BARBEIRO', barberId: null, tempPassword: '' }
@@ -194,7 +195,7 @@ export default function Users() {
           <div className="space-y-3">
             <div className="rounded-lg border border-ink/10 bg-white p-4 text-sm">
               <p className="text-ink/55">Endereço</p>
-              <p className="font-semibold">{window.location.origin}/admin/login</p>
+              <p className="font-semibold">{window.location.origin}{adminPath('login')}</p>
               <p className="mt-3 text-ink/55">E-mail</p>
               <p className="font-semibold">{shownPassword.email}</p>
               <p className="mt-3 text-ink/55">Senha provisória</p>
@@ -204,7 +205,7 @@ export default function Users() {
               variant="ghost"
               leftIcon={<Copy className="h-4 w-4" />}
               onClick={async () => {
-                const text = `Acesso ao painel da Barbearia Oliveira\n${window.location.origin}/admin/login\nE-mail: ${shownPassword.email}\nSenha provisória: ${shownPassword.password}\n(No primeiro acesso você vai criar a sua senha.)`
+                const text = `Acesso ao painel da Barbearia Oliveira\n${window.location.origin}{adminPath('login')}\nE-mail: ${shownPassword.email}\nSenha provisória: ${shownPassword.password}\n(No primeiro acesso você vai criar a sua senha.)`
                 try {
                   await navigator.clipboard.writeText(text)
                   toast.success('Copiado', 'Cole no WhatsApp ou Telegram para enviar.')
