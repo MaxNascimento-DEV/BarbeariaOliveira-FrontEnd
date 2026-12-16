@@ -45,6 +45,10 @@ export interface Appointment {
   whatsappToBarbershop: string | null
   /** Link wa.me com a mensagem da barbearia para o cliente (painel admin). */
   whatsappToClient: string | null
+  /** Caminho do .ics na API ("Adicionar à minha agenda"). */
+  calendarPath: string | null
+  /** Caminho para ativar lembretes por notificação do site. */
+  reminderPath: string | null
 }
 
 /** Espelha o enum DiaSemana do backend. */
