@@ -6,6 +6,7 @@ import type { Barber, Service } from '../../types'
 import { CONTACT } from '../../data/mock'
 import { enableReminders, isPushSupported, remindersAvailable, type PushState } from '../../lib/push'
 import { googleCalendarUrl, isAndroid, isAppleDevice, openIcs, type CalendarEvent } from '../../lib/calendar'
+import { InstallApp } from '../InstallApp'
 
 interface Props {
   clientName: string
@@ -224,6 +225,7 @@ export function StepSuccess({ clientName, summary, whatsappUrl, calendarUrl, rem
           </a>
         )}
         <AddToCalendar summary={summary} calendarUrl={calendarUrl} />
+        <InstallApp app="cliente" className="mt-5" />
         <EnableReminders reminderPath={reminderPath} />
       </motion.div>
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }} className="mt-7 text-left">

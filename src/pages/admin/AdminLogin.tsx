@@ -5,6 +5,7 @@ import { ArrowLeft, Lock, Mail } from 'lucide-react'
 import { Button, Input, LogoMark, useToast } from '../../components/ui'
 import { useAppStore } from '../../store/AppStore'
 import { ADMIN_BASE, adminPath } from '../../lib/adminPath'
+import { InstallApp } from '../../components/InstallApp'
 
 export default function AdminLogin() {
   const { user, login } = useAppStore()
@@ -82,6 +83,8 @@ export default function AdminLogin() {
             Entrar
           </Button>
         </form>
+
+        <InstallApp app="painel" tone="dark" className="mt-6" />
 
         <Link to="/" className="mt-6 flex items-center justify-center gap-1.5 text-sm text-paper/60 transition hover:text-brand">
           <ArrowLeft className="h-4 w-4" /> Voltar ao site

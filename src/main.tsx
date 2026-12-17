@@ -14,6 +14,7 @@ import WorkingHoursPage from './pages/admin/WorkingHours'
 import Users from './pages/admin/Users'
 import ChangePassword from './pages/admin/ChangePassword'
 import { applyHomeScreenIcon } from './lib/homeScreenIcon'
+import { initInstallPrompt } from './lib/install'
 import { ADMIN_BASE, adminPath } from './lib/adminPath'
 import './index.css'
 
@@ -23,6 +24,8 @@ function HomeScreenIcon() {
   useEffect(() => applyHomeScreenIcon(pathname), [pathname])
   return null
 }
+
+initInstallPrompt()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
