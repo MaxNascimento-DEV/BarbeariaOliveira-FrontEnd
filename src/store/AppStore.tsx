@@ -27,7 +27,7 @@ interface BarbeiroResponse {
   ativo?: boolean
 }
 
-type StatusApi = 'AGENDADO' | 'CONFIRMADO' | 'EM_ANDAMENTO' | 'CONCLUIDO' | 'CANCELADO'
+type StatusApi = 'AGENDADO' | 'CONFIRMADO' | 'EM_ANDAMENTO' | 'PENDENTE' | 'CONCLUIDO' | 'NAO_COMPARECEU' | 'CANCELADO'
 
 interface AgendamentoResponse {
   id: number
@@ -45,6 +45,8 @@ interface AgendamentoResponse {
   linkWhatsAppCliente: string | null
   calendarioPath?: string | null
   lembretePath?: string | null
+  marcadoEm?: string | null
+  faltasCliente?: number | null
 }
 
 interface ConfiguracaoResponse {
@@ -103,7 +105,9 @@ const STATUS_FROM_API: Record<StatusApi, AppointmentStatus> = {
   AGENDADO: 'agendado',
   CONFIRMADO: 'confirmado',
   EM_ANDAMENTO: 'em_andamento',
+  PENDENTE: 'pendente',
   CONCLUIDO: 'finalizado',
+  NAO_COMPARECEU: 'nao_compareceu',
   CANCELADO: 'cancelado',
 }
 
@@ -145,6 +149,8 @@ const toAppointment = (a: AgendamentoResponse): Appointment => ({
   whatsappToClient: a.linkWhatsAppCliente,
   calendarPath: a.calendarioPath ?? null,
   reminderPath: a.lembretePath ?? null,
+  markedAt: a.marcadoEm ? hhmm(a.marcadoEm.slice(11)) : null,
+  noShows: a.faltasCliente ?? 0,
 })
 
 const toWorkingHours = (h: HorarioTrabalhoResponse): WorkingHours => ({
@@ -232,6 +238,12 @@ interface AppStore {
   listAppointments: (date: string) => Promise<Appointment[]>
   confirmAppointment: (id: string) => Promise<Appointment>
   cancelAppointment: (id: string) => Promise<Appointment>
+  /** Etapa 1: resultado do atendimento */
+  finishAppointment: (id: string) => Promise<Appointment>
+  markNoShow: (id: string) => Promise<Appointment>
+  undoAttendanceMark: (id: string) => Promise<Appointment>
+  /** Atendimentos de dias anteriores sem marcação */
+  listPendingAppointments: () => Promise<Appointment[]>
   getLatestAppointmentId: () => Promise<number>
   listNewAppointments: (afterId: number) => Promise<Appointment[]>
 
@@ -369,6 +381,26 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
   const cancelAppointment = useCallback(
     async (id: string) => toAppointment(await api<AgendamentoResponse>('PATCH', `${agendaBase}/${id}/cancelar`)),
+    [agendaBase],
+  )
+
+  const finishAppointment = useCallback(
+    async (id: string) => toAppointment(await api<AgendamentoResponse>('PATCH', `${agendaBase}/${id}/finalizar`)),
+    [agendaBase],
+  )
+
+  const markNoShow = useCallback(
+    async (id: string) => toAppointment(await api<AgendamentoResponse>('PATCH', `${agendaBase}/${id}/nao-compareceu`)),
+    [agendaBase],
+  )
+
+  const undoAttendanceMark = useCallback(
+    async (id: string) => toAppointment(await api<AgendamentoResponse>('PATCH', `${agendaBase}/${id}/desfazer-marcacao`)),
+    [agendaBase],
+  )
+
+  const listPendingAppointments = useCallback(
+    async () => (await api<AgendamentoResponse[]>('GET', `${agendaBase}/pendentes`)).map(toAppointment),
     [agendaBase],
   )
 
@@ -531,6 +563,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       listAppointments,
       confirmAppointment,
       cancelAppointment,
+      finishAppointment,
+      markNoShow,
+      undoAttendanceMark,
+      listPendingAppointments,
       getLatestAppointmentId,
       listNewAppointments,
       saveService,
@@ -548,7 +584,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     }),
     [
       services, barbers, loading, loadError, bookingRules, reload, user, isAdmin, isBarber, login, logout, changePassword, getAvailableSlots, createAppointment,
-      listAppointments, confirmAppointment, cancelAppointment, getLatestAppointmentId, listNewAppointments, saveService, saveBarber, toggleService, toggleBarber,
+      listAppointments, confirmAppointment, cancelAppointment, finishAppointment, markNoShow, undoAttendanceMark, listPendingAppointments, getLatestAppointmentId, listNewAppointments, saveService, saveBarber, toggleService, toggleBarber,
       listUsers, createUser, updateUser, setUserActive, resetUserPassword, listWorkingHours, saveWorkingHours, removeWorkingHours,
     ],
   )

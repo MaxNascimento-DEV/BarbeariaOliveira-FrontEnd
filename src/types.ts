@@ -26,7 +26,14 @@ export interface Barber {
 }
 
 /** Espelha o enum StatusAgendamento do backend. */
-export type AppointmentStatus = 'agendado' | 'confirmado' | 'em_andamento' | 'finalizado' | 'cancelado'
+export type AppointmentStatus =
+  | 'agendado'
+  | 'confirmado'
+  | 'em_andamento'
+  | 'pendente'
+  | 'finalizado'
+  | 'nao_compareceu'
+  | 'cancelado'
 
 export interface Appointment {
   id: string
@@ -49,6 +56,10 @@ export interface Appointment {
   calendarPath: string | null
   /** Caminho para ativar lembretes por notificação do site. */
   reminderPath: string | null
+  /** Hora (HH:mm) em que o barbeiro marcou Finalizado / Não compareceu. */
+  markedAt: string | null
+  /** Quantas vezes esse cliente não compareceu (só na agenda do painel). */
+  noShows: number
 }
 
 /** Espelha o enum DiaSemana do backend. */

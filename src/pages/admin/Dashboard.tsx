@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
+  AlertTriangle,
   CalendarDays,
   Check,
+  CheckCheck,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -10,6 +12,8 @@ import {
   Loader2,
   MessageCircle,
   RefreshCw,
+  Undo2,
+  UserX,
   Wallet,
   X,
   XCircle,
@@ -24,11 +28,21 @@ import { NEW_APPOINTMENTS_EVENT } from '../../lib/useNewAppointmentAlerts'
 
 const FILTERS: Array<{ value: AppointmentStatus | 'todos'; label: string }> = [{ value: 'todos', label: 'Todos' }, ...STATUS_OPTIONS]
 
-/** O agendador do backend muda status sozinho (cancela não confirmados, inicia, conclui). */
+/** O agendador do backend muda status sozinho (cancela não confirmados, inicia, e deixa "Falta marcar" quando o horário acaba). */
 const AUTO_REFRESH_MS = 60_000
 
 export default function Dashboard() {
-  const { barbers, listAppointments, confirmAppointment, cancelAppointment, isAdmin } = useAppStore()
+  const {
+    barbers,
+    listAppointments,
+    confirmAppointment,
+    cancelAppointment,
+    finishAppointment,
+    markNoShow,
+    undoAttendanceMark,
+    listPendingAppointments,
+    isAdmin,
+  } = useAppStore()
   const toast = useToast()
   const [date, setDate] = useState(() => toISODate(new Date()))
   const [filter, setFilter] = useState<AppointmentStatus | 'todos'>('todos')
@@ -37,13 +51,16 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [toCancel, setToCancel] = useState<Appointment | null>(null)
+  /** Atendimentos de dias anteriores que ficaram sem marcação */
+  const [previous, setPrevious] = useState<Appointment[]>([])
 
   const load = useCallback(
     async (silent = false) => {
       if (!silent) setLoading(true)
       try {
-        const list = await listAppointments(date)
+        const [list, pending] = await Promise.all([listAppointments(date), listPendingAppointments().catch(() => [])])
         setAppointments(list)
+        setPrevious(pending)
         setError(null)
       } catch (err) {
         setError((err as Error).message)
@@ -51,7 +68,7 @@ export default function Dashboard() {
         setLoading(false)
       }
     },
-    [date, listAppointments],
+    [date, listAppointments, listPendingAppointments],
   )
 
   useEffect(() => {
@@ -72,10 +89,10 @@ export default function Dashboard() {
   const rows = filter === 'todos' ? ofDay : ofDay.filter((a) => a.status === filter)
 
   const stats = useMemo(() => {
-    const valid = ofDay.filter((a) => a.status !== 'cancelado')
+    const valid = ofDay.filter((a) => a.status !== 'cancelado' && a.status !== 'nao_compareceu')
     return {
       total: ofDay.length,
-      pending: ofDay.filter((a) => a.status === 'agendado' || a.status === 'confirmado' || a.status === 'em_andamento').length,
+      pending: ofDay.filter((a) => ['agendado', 'confirmado', 'em_andamento', 'pendente'].includes(a.status)).length,
       done: ofDay.filter((a) => a.status === 'finalizado').length,
       revenue: valid.reduce((sum, a) => sum + a.price, 0),
     }
@@ -87,7 +104,39 @@ export default function Dashboard() {
     setDate(toISODate(d))
   }
 
-  const replace = (updated: Appointment) => setAppointments((list) => list.map((a) => (a.id === updated.id ? updated : a)))
+  const replace = (updated: Appointment) => {
+    setAppointments((list) => list.map((a) => (a.id === updated.id ? updated : a)))
+    // Saiu de "Falta marcar": some da lista de dias anteriores
+    setPrevious((list) => (updated.status === 'pendente' ? list : list.filter((a) => a.id !== updated.id)))
+  }
+
+  /** Finalizar / Não compareceu / Desfazer: mesma mecânica, mensagens diferentes. */
+  const mark = async (a: Appointment, action: (id: string) => Promise<Appointment>, ok: string, okMessage?: string) => {
+    setBusyId(a.id)
+    try {
+      replace(await action(a.id))
+      toast.success(ok, okMessage)
+    } catch (err) {
+      toast.error('Não foi possível salvar', (err as Error).message)
+      load(true)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const finish = (a: Appointment) => mark(a, finishAppointment, 'Atendimento finalizado', `${a.clientName} · ${a.serviceName}`)
+  const noShow = (a: Appointment) =>
+    mark(a, markNoShow, 'Marcado: não compareceu', 'Marcou errado? Toque em Desfazer, ainda hoje.')
+  const undo = (a: Appointment) => mark(a, undoAttendanceMark, 'Marcação desfeita', 'Agora marque o resultado certo.')
+  const actionProps = (a: Appointment) => ({
+    a,
+    busy: busyId === a.id,
+    onConfirm: () => confirm(a),
+    onCancel: () => setToCancel(a),
+    onFinish: () => finish(a),
+    onNoShow: () => noShow(a),
+    onUndo: () => undo(a),
+  })
 
   const confirm = async (a: Appointment) => {
     setBusyId(a.id)
@@ -174,6 +223,39 @@ export default function Dashboard() {
         ))}
       </div>
 
+      {previous.length > 0 && (
+        <Card className="mt-8 overflow-hidden border-orange-200">
+          <div className="flex items-start gap-3 border-b border-orange-100 bg-orange-50/70 px-5 py-4 sm:px-6">
+            <AlertTriangle aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-orange-600" />
+            <div>
+              <h2 className="font-display text-base font-semibold text-night">
+                {previous.length === 1 ? '1 atendimento sem marcação' : `${previous.length} atendimentos sem marcação`}
+              </h2>
+              <p className="text-sm text-ink/60">De dias anteriores. Marque se o cliente veio ou não.</p>
+            </div>
+          </div>
+          <ul className="divide-y divide-ink/5">
+            {previous.map((a) => (
+              <li key={a.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+                <div className="w-24 shrink-0">
+                  <p className="font-display text-sm font-semibold tabular-nums text-night">{a.date.slice(8, 10)}/{a.date.slice(5, 7)}</p>
+                  <p className="text-xs tabular-nums text-ink/50">{a.time}</p>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="flex min-w-0 items-center gap-2 font-semibold">
+                    <span className="truncate">{a.clientName}</span> <NoShows n={a.noShows} />
+                  </p>
+                  <p className="truncate text-sm text-ink/60">
+                    {a.serviceName} · {a.barberName.split(' ')[0]}
+                  </p>
+                </div>
+                <Actions {...actionProps(a)} />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       <Card className="mt-8 overflow-hidden">
         <CardHeader>
           <h2 className="font-display text-lg font-semibold text-night">Agendamentos</h2>
@@ -235,7 +317,9 @@ export default function Dashboard() {
                       </td>
                       <td className="px-6 py-4">
                         <p className="font-semibold text-ink">{a.clientName}</p>
-                        <p className="text-xs text-ink/50">{a.clientPhone}</p>
+                        <p className="flex flex-wrap items-center gap-2 text-xs text-ink/50">
+                          {a.clientPhone} <NoShows n={a.noShows} />
+                        </p>
                       </td>
                       <td className="px-6 py-4">
                         <p className="text-ink/80">{a.serviceName}</p>
@@ -251,7 +335,7 @@ export default function Dashboard() {
                         <StatusBadge status={a.status} />
                       </td>
                       <td className="px-6 py-4">
-                        <Actions a={a} busy={busyId === a.id} onConfirm={() => confirm(a)} onCancel={() => setToCancel(a)} className="justify-end" />
+                        <Actions {...actionProps(a)} className="justify-end" />
                       </td>
                     </tr>
                   ))}
@@ -272,8 +356,10 @@ export default function Dashboard() {
                     <p className="truncate text-sm text-ink/60">
                       {a.serviceName} · {a.barberName.split(' ')[0]} · {formatBRL(a.price)}
                     </p>
-                    <p className="text-xs text-ink/45">{a.clientPhone}</p>
-                    <Actions a={a} busy={busyId === a.id} onConfirm={() => confirm(a)} onCancel={() => setToCancel(a)} className="mt-3" />
+                    <p className="flex flex-wrap items-center gap-2 text-xs text-ink/45">
+                      {a.clientPhone} <NoShows n={a.noShows} />
+                    </p>
+                    <Actions {...actionProps(a)} className="mt-3" />
                   </div>
                 </li>
               ))}
@@ -304,22 +390,57 @@ export default function Dashboard() {
   )
 }
 
-/** Confirmar / cancelar (regras do StatusAgendamento no backend) + link wa.me para o cliente. */
+/** "2 faltas": cliente que já deixou de vir outras vezes. */
+function NoShows({ n }: { n: number }) {
+  if (!n) return null
+  return (
+    <span
+      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-700 ring-1 ring-inset ring-rose-200"
+      title="Vezes que este cliente não compareceu"
+    >
+      <UserX aria-hidden className="h-3 w-3" />
+      {n === 1 ? '1 falta' : `${n} faltas`}
+    </span>
+  )
+}
+
+/** Horário de início já passou? (agenda no fuso da barbearia, -03:00) */
+function hasStarted(a: Appointment) {
+  return Date.now() >= new Date(`${a.date}T${a.time}:00-03:00`).getTime()
+}
+
+/**
+ * Ações da linha (regras do StatusAgendamento no backend):
+ * - antes do horário: Confirmar / Cancelar
+ * - depois que começa: Finalizar atendimento / Não compareceu
+ * - já marcado hoje: Desfazer
+ * + link wa.me para o cliente.
+ */
 function Actions({
   a,
   busy,
   onConfirm,
   onCancel,
+  onFinish,
+  onNoShow,
+  onUndo,
   className,
 }: {
   a: Appointment
   busy: boolean
   onConfirm: () => void
   onCancel: () => void
+  onFinish: () => void
+  onNoShow: () => void
+  onUndo: () => void
   className?: string
 }) {
+  const started = hasStarted(a)
   const canConfirm = a.status === 'agendado'
-  const canCancel = a.status === 'agendado' || a.status === 'confirmado' || a.status === 'em_andamento'
+  const canCancel = (a.status === 'agendado' || a.status === 'confirmado') && !started
+  const canMark = (a.status === 'confirmado' || a.status === 'em_andamento' || a.status === 'pendente') && started
+  const marked = a.status === 'finalizado' || a.status === 'nao_compareceu'
+  const canUndo = marked && !!a.markedAt && a.date === toISODate(new Date())
   const btn = 'inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition disabled:opacity-50'
 
   return (
@@ -327,6 +448,26 @@ function Actions({
       {canConfirm && (
         <button onClick={onConfirm} disabled={busy} className={cn(btn, 'bg-night text-brand hover:bg-surface')}>
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Confirmar
+        </button>
+      )}
+      {canMark && (
+        <>
+          <button onClick={onFinish} disabled={busy} className={cn(btn, 'bg-brand text-night hover:brightness-105')}>
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCheck className="h-3.5 w-3.5" />} Finalizar atendimento
+          </button>
+          <button
+            onClick={onNoShow}
+            disabled={busy}
+            className={cn(btn, 'bg-white text-rose-700 ring-1 ring-inset ring-rose-300 hover:bg-rose-50')}
+          >
+            <UserX className="h-3.5 w-3.5" /> Não compareceu
+          </button>
+        </>
+      )}
+      {marked && a.markedAt && <span className="text-xs text-ink/50">Marcado às {a.markedAt}</span>}
+      {canUndo && (
+        <button onClick={onUndo} disabled={busy} className={cn(btn, 'text-ink/70 hover:bg-ink/5')}>
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Undo2 className="h-3.5 w-3.5" />} Desfazer
         </button>
       )}
       {a.whatsappToClient && (
